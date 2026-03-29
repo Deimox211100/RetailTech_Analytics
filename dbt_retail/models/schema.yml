@@ -1,0 +1,36 @@
+version: 2
+
+models:
+  - name: stg_clientes
+    description: "Capa Staging limpia de clientes con PII hasheado (SHA-256)."
+    columns:
+      - name: cliente_id
+        description: "Clave primaria del cliente"
+        tests:
+          - unique
+          - not_null
+      - name: email_hash
+        description: "Email encriptado irreversiblemente"
+      - name: telefono_hash
+        description: "Telefono encriptado irreversiblemente"
+
+  - name: mart_ventas_globales_diarias
+    description: "Métrica financiera: ingresos globales generados por día."
+  - name: mart_top_productos_vendidos
+    description: "Ranking de productos por unidades e ingresos."
+  - name: mart_clientes_vip
+    description: "Lifetime Value y Ticket promedio por cliente (Gobernado, usa IDs y Hashes)."
+  - name: mart_funnel_conversion
+    description: "Rendimiento del embudo desde Page View hasta Compra."
+  - name: mart_categorias_rentables
+    description: "Ingresos agregados por categoría de inventario."
+  - name: mart_ticket_promedio_mensual
+    description: "Ticket de compra promedio consolidado por mes."
+  - name: mart_abandono_carrito
+    description: "Detección de usuarios que añadieron productos pero desertaron antes del checkout."
+  - name: mart_volumen_pedidos_estado
+    description: "Distribución logística diaria."
+  - name: mart_retencion_clientes
+    description: "Diferenciación de usuarios por lealtad (1, 2-3, 4+ pedidos)."
+  - name: mart_rendimiento_precios
+    description: "Matriz de rentabilidad dividida en rangos de precios base."

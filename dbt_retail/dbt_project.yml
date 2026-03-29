@@ -1,0 +1,21 @@
+name: 'retail_transformation'
+version: '1.0.0'
+config-version: 2
+
+profile: 'retail_duckdb'
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  retail_transformation:
+    # Por defecto, los stagings son vistas y marts tablas persistidas
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

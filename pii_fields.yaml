@@ -1,0 +1,6 @@
+pii_columns:
+  - email
+  - telefono
+  - nombre
+  - apellido
+  - direccion_ip

@@ -1,0 +1,52 @@
+graph TD
+    %% Estilos Visuales
+    classDef policy fill:#ffe0b2,stroke:#fb8c00,stroke-width:2px,rx:10px,ry:10px,color:#000;
+    classDef execution fill:#e1bee7,stroke:#8e24aa,stroke-width:1px,rx:6px,ry:6px,color:#000;
+    classDef storage fill:#c8e6c9,stroke:#43a047,stroke-width:1px,rx:6px,ry:6px,color:#000;
+    classDef consumption fill:#bbdefb,stroke:#1e88e5,stroke-width:1px,rx:6px,ry:6px,color:#000;
+
+    %% Fases de Gobernanza de Datos
+    subgraph Fase1 ["📜 1. Definición de Políticas (Config-Driven)"]
+        A["📄 pii_fields.yaml<br>(Mapeo de Datos Sensibles)"]
+        B["📑 schema.yml<br>(Contratos y Descripciones dbt)"]
+        C["🤖 Agent_Core Prompt<br>(Límites Anti-PII)"]
+    end
+
+    subgraph Fase2 ["⚙️ 2. Ejecución Shift-Left (Pipeline)"]
+        D{"🕵️ DataProfiler<br>(Perfilado en crudo)"}
+        E["🔒 SHA-256 Masker<br>(Email/Phone Ofuscado)"]
+        F["📊 Quality Report<br>(Auditoría: reporte_calidad.md)"]
+    end
+
+    subgraph Fase3 ["🗄️ 3. Catálogo y Storage Local"]
+        G[("🦆 DuckDB<br>(Registros Cifrados)")]
+        H["📚 dbt Docs<br>(Data Lineage & Dictionary)"]
+        I["🌐 Portal Governance<br>(HTML Visual)"]
+    end
+
+    subgraph Fase4 ["👥 4. Consumo Analítico Seguro"]
+        J{"🧠 ReAct QA Agent<br>(LangChain)"}
+        K(("👤 Business Analyst"))
+    end
+
+    %% Relaciones Lógicas
+    A -->|Dictamina Reglas| E
+    B -->|Provee Metadatos a| H
+    C -->|Instruye al| J
+
+    D -->|Identifica| E
+    E -.->|Reporta Transformaciones| F
+    E -->|Asienta Datos Seguros| G
+
+    G -->|Lectura sin PII Plana| J
+    H -->|Renderiza Linaje Técnico| I
+    F -.->|Provee Resumen| J
+    
+    J -->|Insights Protegidos| K
+    I -.->|Auto-servicio Técnico| K
+
+    %% Asignación de clases
+    class A,B,C policy;
+    class D,E,F execution;
+    class G,H,I storage;
+    class J,K consumption;

@@ -16,8 +16,8 @@ models:
   retail_transformation:
     # Por defecto, los stagings son vistas y marts tablas persistidas
     staging:
-      +materialized: view
+      +materialized: table
       +schema: retail
     marts:
-      +materialized: table
+      +materialized: view
       +schema: analytics

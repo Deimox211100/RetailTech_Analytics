@@ -7,5 +7,6 @@ logs
 dbt_retail/dbt_packages
 dbt_retail/target
 dbt_retail/logs
+dbt_retail/.user.yml
 
 retail.duckdb

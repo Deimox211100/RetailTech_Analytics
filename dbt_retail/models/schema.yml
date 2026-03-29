@@ -11,11 +11,19 @@ models:
           - not_null
       - name: email_hash
         description: "Email encriptado irreversiblemente"
+        tests:
+          - valid_hash
       - name: telefono_hash
         description: "Telefono encriptado irreversiblemente"
+        tests:
+          - valid_hash
 
   - name: mart_ventas_globales_diarias
     description: "Métrica financiera: ingresos globales generados por día."
+    columns:
+      - name: ingresos_totales
+        tests:
+          - is_positive
   - name: mart_top_productos_vendidos
     description: "Ranking de productos por unidades e ingresos."
   - name: mart_clientes_vip

@@ -349,6 +349,17 @@ def main():
         subprocess.run([dbt_executable, "build", "--project-dir", "dbt_retail", "--profiles-dir", "dbt_retail"], check=True)
         logger.info("dbt build finalizado. Marts y vistas creadas físicamente en retail.duckdb.")
         
+        # Generar Documentacion de Data Governance
+        import shutil
+        logger.info("Generando Documentación de dbt (Data Governance)...")
+        subprocess.run([dbt_executable, "docs", "generate", "--project-dir", "dbt_retail", "--profiles-dir", "dbt_retail"], check=True)
+        os.makedirs("governance", exist_ok=True)
+        for doc_file in ["index.html", "manifest.json", "catalog.json"]:
+            src_path = os.path.join("dbt_retail", "target", doc_file)
+            if os.path.exists(src_path):
+                shutil.copy(src_path, os.path.join("governance", doc_file))
+        logger.info("Documentación estática de dbt exportada a ./governance/")
+        
         # Conectar a duckdb local y exportar los 10 marts
         logger.info("Exportando 10 Marts analíticos desde DuckDB hacia CSV en carpeta /outputs/ ...")
         con = duckdb.connect("retail.duckdb")
@@ -361,7 +372,7 @@ def main():
         ]
         
         for mart in marts:
-            con.execute(f"COPY (SELECT * FROM main.{mart}) TO 'outputs/{mart}.csv' (HEADER, DELIMITER ',')")
+            con.execute(f"COPY (SELECT * FROM analytics.{mart}) TO 'outputs/{mart}.csv' (HEADER, DELIMITER ',')")
             
         con.close()
         logger.info("Marts exportados exitosamente a /outputs/")

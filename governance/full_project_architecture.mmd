@@ -1,34 +1,47 @@
-graph TD
-    %% Módulo 1: Data Ingestion & Quality (ELT)
-    subgraph Fase1 [Fase 1: ETL Pipeline & Gobernanza en Vuelo]
-        A[Datos Crudos / Mocks] -->|Pandas CSV| A1{DataProfiler: Nulls, Dupes, Stats}
-        A1 -->|Reporte Base| E(Reporte Calidad MD)
-        A1 -->|DFs Originales| B(Limpieza y Estandarización ISO/Regex)
-        B -->|pii_fields.yaml| C[SHA-256 PII Masker]
-        C --> D[CSVs Limpios & Enmascarados]
-        C -->|Métricas de Limpieza| E
+graph LR
+    %% Visual Styles
+    classDef phase fill:#fdfdfd,stroke:#e0e0e0,stroke-width:2px,rx:10px,ry:10px,color:#333;
+    classDef ingest fill:#e3f2fd,stroke:#64b5f6,stroke-width:1px,rx:6px,ry:6px,color:#000;
+    classDef warehouse fill:#f3e5f5,stroke:#ba68c8,stroke-width:1px,rx:6px,ry:6px,color:#000;
+    classDef ai fill:#fff8e1,stroke:#ffd54f,stroke-width:1px,rx:6px,ry:6px,color:#000;
+    classDef user fill:#e8f5e9,stroke:#81c784,stroke-width:2px,rx:20px,ry:20px,color:#000;
+
+    %% Phase 1
+    subgraph Phase1 ["📥 Phase 1: Data Ingestion & Quality"]
+        A["📄 Raw Data"] -->|Pandas CSV| A1{"🕵️ DataProfiler"}
+        A1 -->|Raw DFs| B("🧹 Regex Cleaning")
+        A1 -->|Baseline Report| E("📊 Quality Report")
+        B -->|pii_fields| C["🔒 SHA-256 Masker"]
+        C --> D["✨ Clean CSVs"]
+        C -.->|Metrics| E
     end
 
-    %% Módulo 2: Almacenamiento & Modelado Modular (DuckDB + dbt)
-    subgraph Fase2 [Fase 2: Data Warehouse Analítico DuckDB + dbt]
-        D -->|Carga| F[(Retail.duckdb OLAP)]
-        F --> G[dbt Staging Schema]
-        G -->|Tablas Materializadas| H(retail.*)
-        H --> I[dbt Marts Schema]
-        I -->|Vistas Dinámicas Pura Lectura| J(analytics.*)
-        I --> K[dbt Docs Generate]
-        K --> L[Portal Gobernanza HTML]
+    %% Phase 2
+    subgraph Phase2 ["🗄️ Phase 2: Data Warehouse (DuckDB + dbt)"]
+        D -->|Load| F[("🦆 DuckDB OLAP")]
+        F --> G["🏗️ dbt Staging"]
+        G --> H("📦 retail.*")
+        H --> I["🧩 dbt Marts"]
+        I -->|Read-Only| J("📈 analytics.*")
+        I --> K["📚 dbt Docs"]
+        K -.-> L["🌐 HTML Portal"]
     end
 
-    %% Módulo 3: Inteligencia Artificial ReAct
-    subgraph Fase3 [Fase 3: Agent AI Conversacional LangChain + Gemini]
-        M[Usuario / Business Analyst] -->|Input Lenguaje Natural| N(Streamlit UI Front-End)
-        N --> O{Agente ReAct: gemini-flash-latest}
-        O -->|Reglas Anti-PII y Text ReAct| P(Engine de Razonamiento Modular)
-        P -->|Tools: ReAct Thought & Action| Q{Agent Toolbox}
-        Q -->|obtener_esquema| F
-        Q -->|ejecutar_sql| J
-        Q -->|leer_reporte| E
-        Q -->|Observation de Vuelta a LLM| P
-        P -->|Final Answer: Respuesta Sintética y Explicada| N
+    %% Phase 3
+    subgraph Phase3 ["🤖 Phase 3: ReAct AI Agent"]
+        M((("👤 User"))) -->|Natural Language| N("💻 Streamlit UI")
+        N <--> O{"🧠 Gemini ReAct"}
+        O <--> P("⚙️ Modular Engine")
+        P <--> Q{"🧰 Toolbox"}
+        Q -.->|Schema| F
+        Q -.->|Execute SQL| J
+        Q -.->|Read| E
+        P -->|Final Answer| N
     end
+
+    %% Class Assignment
+    class Phase1,Phase2,Phase3 phase;
+    class A,A1,B,C,D,E ingest;
+    class F,G,H,I,J,K,L warehouse;
+    class N,O,P,Q ai;
+    class M user;

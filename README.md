@@ -8,7 +8,7 @@ Este repositorio contiene la arquitectura completa (End-to-End) diseñada para e
 
 El ciclo de vida del dato está segmentado de la siguiente y muy rigurosa forma:
 
-1. **Fase de Extracción y Calidad (Python / Pandas / Regex):** Toma archivos transaccionales sintéticos emulados (Mocks crudos). Una tubería de control de calidad los pasa por una rigurosa depuración: unifica tipos de datos críticos como la estandarización `ISO 8601`, elimina valores negativos/vacíos, perfila campos mediante Regex y finalmente ofusca la Información Personal Identificable (PII) bajo configuración.
+1. **Fase de Extracción, Perfilado y Calidad (Python / Pandas / Regex):** Toma archivos transaccionales sintéticos emulados (Mocks crudos). Antes de su alteración, emplea un **DataProfiler** que realiza un análisis profundo calculando métricas de perfilado automáticas (cardinalidad, % nulos, duplicados, estadísticas). Luego, una tubería de control de calidad realiza una rigurosa depuración: unifica tipos de datos críticos como la estandarización `ISO 8601`, elimina valores negativos/vacíos, perfila campos mediante Regex y ofusca la Información Personal Identificable (PII) bajo configuración. Todo el análisis queda consolidado en un reporte de calidad unificado.
 2. **Fase de Modelado y Gobierno de Datos (DuckDB + dbt Core):** Los registros curados y _hasheados_ son depositados local e inmutablemente. Empleamos `dbt` para compilar e inyectar el código dividiéndolo semánticamente: un esquema `retail` exclusivo para las jerarquías crudas `staging`, y un elegante cubo analítico (OLAP) segregado en el esquema `analytics` con _10 Data Marts_. Simultáneamente se ejecutan Unit Tests personalizados (Ej. Validando el tamaño aritmético preciso del cifrado `SHA-256` en PII y sumas positivas de capital de ingresos) generándose un sitio estático del Diccionario de Datos.
 3. **Fase Inteligente (LangChain / Streamlit / Google Gemini):** Un Front-End moderno sirve de nexo entre accionistas y la base de datos `retail.duckdb`. Un agente impulsado por el framework cognoscitivo `ReAct` (Reasoning and Acting) dialoga, formula sus propias Querys SQL y retorna la visualización cruda de los KPIs protegiendo cualquier colisión con datos ofuscados (PII).
 
@@ -18,10 +18,12 @@ El ciclo de vida del dato está segmentado de la siguiente y muy rigurosa forma:
 graph TD
     %% Módulo 1: Data Ingestion & Quality (ELT)
     subgraph Fase1 [Fase 1: ETL Pipeline & Gobernanza en Vuelo]
-        A[Datos Crudos / Mocks] -->|Pandas CSV| B(Limpieza y Estandarización ISO/Regex)
+        A[Datos Crudos / Mocks] -->|Pandas CSV| A1{DataProfiler: Nulls, Dupes, Stats}
+        A1 -->|Reporte Base| E(Reporte Calidad MD)
+        A1 -->|DFs Originales| B(Limpieza y Estandarización ISO/Regex)
         B -->|pii_fields.yaml| C[SHA-256 PII Masker]
         C --> D[CSVs Limpios & Enmascarados]
-        C -->|Auditoría| E(Reporte Calidad MD)
+        C -->|Métricas de Limpieza| E
     end
 
     %% Módulo 2: Almacenamiento & Modelado Modular (DuckDB + dbt)
@@ -134,6 +136,13 @@ Para hacerle Preguntas Ejecutivas o de Negocio sigue estas pautas, la IA reaccio
 1. **Investigar el Data Lineage Empírico (Data Discovery):** Pregúntale *"¿Qué tablas tengo para analizar o listame el esquema de clientes VIP?"*. La Inteligencia Artificial ejecutará automáticamente un sondeo (`SELECT ... FROM information_schema.tables/columns`) reconociendo orgánicamente las tablas _'retail.clientes'_ y sus pares analíticos en _'analytics.*'_.
 2. **Traducción Contextual a Cifras (Text-to-SQL):** Desafialo: *"Dime las ventas totales diarias durante la última semana por favor"*. El agente ensamblará lógicamente sobre DuckDB la consulta selectiva (`SELECT fecha, ingresos_totales FROM analytics.mart_ventas_globales_diarias...`), pre-formateándola para humanos.
 3. **Auditar el Reporte de Gobierno y ETL (Lector de Ficheros):** Dado que se dotó de una Tool extra, puedes pedirle *"Hazme un resumen del reporte de calidad o cuéntame qué limpieza de telefonos hubo..."*. Invocará el Markdown resultante (`outputs/reporte_calidad.md`) listando las iteraciones técnicas (`Trim`, `SHA-256`, Imputaciones Null) realizadas al principio del Pipeline.
+
+### 🧰 Las Herramientas del Agente (Agent Tools)
+
+Para alcanzar esa autonomía, el agente ha sido empaquetado y dotado con el siguiente _Toolbox_ cognitivo que le permite percibir e interactuar con su entorno (ReAct):
+- **`obtener_esquema(tabla)`**: Su radar arquitectónico. Permite al LLM consultar el catálogo general de esquemas (`*`) o las columnas de una tabla específica dentro de DuckDB, evitando alucinaciones y asegurando veracidad al estructurar `JOINs` complejos.
+- **`ejecutar_sql(query)`**: Su motor de ejecución. Le otorga la capacidad de disparar SQL analítico directamente en DuckDB. Si comete un error sintáctico, la excepción retornada es capturada por el agente, quien puede razonar un "Fix" e inmediatamente re-ejecutar la iteración correcta.
+- **`resumir_reporte_calidad()`**: Su interfaz documental. Lee en milisegundos nuestro Markdown consolidado (`outputs/reporte_calidad.md`), habilitándole resolver de inmediato dudas sobre cardinalidad, duplicados, % de nulos calculados por el **DataProfiler** crudo o de qué modelo se transformó/ofuscó la data sensitiva (PII).
 
 ### Las Líneas Rojas y los "Guardrails" Cognitivos (Anti-Alucinaciones)
 

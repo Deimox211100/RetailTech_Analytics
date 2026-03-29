@@ -21,6 +21,53 @@ logging.basicConfig(
 )
 logger = logging.getLogger("RetailTech_Pipeline")
 
+class DataProfiler:
+    """Clase para perfilar los datos crudos."""
+    
+    def __init__(self):
+        self.profile_data = {}
+
+    def profile(self, df: pd.DataFrame, table_name: str):
+        """Calcula métricas de perfilado para un dataframe."""
+        logger.info(f"Perfilando datos crudos para: {table_name}...")
+        rows, cols = df.shape
+        dupes = df.duplicated().sum()
+        dupes_pct = round((dupes / rows) * 100, 2) if rows > 0 else 0
+        
+        col_stats = pd.DataFrame(index=df.columns)
+        col_stats['Tipo de Dato'] = df.dtypes.astype(str)
+        col_stats['Nulos'] = df.isnull().sum()
+        col_stats['% Nulos'] = (col_stats['Nulos'] / rows * 100).round(2).astype(str) + '%' if rows > 0 else '0%'
+        col_stats['Cardinalidad (Únicos)'] = df.nunique()
+        
+        desc = df.describe().T
+        for stat in ['mean', 'std', 'min', 'max']:
+            if stat in desc.columns:
+                col_stats[stat.capitalize()] = desc[stat].round(2)
+        
+        # Completar NaN para formateo Markdown limpio
+        col_stats = col_stats.fillna('-')
+        
+        self.profile_data[table_name] = {
+            'rows': rows,
+            'cols': cols,
+            'dupes': dupes,
+            'dupes_pct': dupes_pct,
+            'col_stats': col_stats
+        }
+
+    def get_report(self) -> str:
+        report = ["## Análisis de Perfilado de Datos (Raw)\n"]
+        for table, data in self.profile_data.items():
+            report.append(f"### Entidad: `{table}`")
+            report.append(f"- **Registros (Filas):** {data['rows']}")
+            report.append(f"- **Columnas:** {data['cols']}")
+            report.append(f"- **Filas duplicadas:** {data['dupes']} ({data['dupes_pct']}%)\n")
+            report.append("#### Detalles por Columna\n")
+            report.append(data['col_stats'].to_markdown())
+            report.append("\n")
+        return "\n".join(report)
+
 class DataQualityPipeline:
     """Ejecuta las 8 reglas de calidad y enmascaramiento PII."""
     
@@ -241,17 +288,24 @@ class DataQualityPipeline:
         }
         return df
 
-    def generate_report(self):
+    def generate_report(self, profiling_report: str = ""):
         """Genera el reporte Markdown automático (reporte_calidad.md)."""
         logger.info("Generando reporte_calidad.md ...")
         report_lines = [
-            "# Reporte de Calidad de Datos - Fase 1",
+            "# Reporte de Calidad y Perfilado de Datos",
             f"**Fecha de Ejecución:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
-            "",
-            "## Métricas de Limpieza por Tabla",
+            ""
+        ]
+        
+        if profiling_report:
+            report_lines.append(profiling_report)
+            report_lines.append("\n---\n")
+            
+        report_lines.extend([
+            "## Fase de Limpieza: Métricas por Tabla",
             "| Entidad | Filas Originales | Filas Finales | Tasa de Retención | Notas |",
             "|---|---|---|---|---|"
-        ]
+        ])
         
         for table, stat in self.stats.items():
             original = stat['filas_ingresadas']
@@ -304,37 +358,44 @@ def main():
     else:
         logger.info("Archivos Crudos ya existen. Saltando generación de mocks.")
 
-    # 2. Iniciar Pipeline
+    # 2. Iniciar Profiler y Pipeline
+    profiler = DataProfiler()
     pipeline = DataQualityPipeline()
     
     # Clientes
     df_clientes = pd.read_csv("data/raw/clientes.csv")
+    profiler.profile(df_clientes, "clientes")
     df_clientes_clean = pipeline.process_clientes(df_clientes)
     df_clientes_clean.to_csv("data/clean/clientes_clean.csv", index=False)
 
     # Productos
     df_productos = pd.read_csv("data/raw/productos.csv")
+    profiler.profile(df_productos, "productos")
     df_productos_clean = pipeline.process_productos(df_productos)
     df_productos_clean.to_csv("data/clean/productos_clean.csv", index=False)
 
     # Pedidos
     df_pedidos = pd.read_csv("data/raw/pedidos.csv")
+    profiler.profile(df_pedidos, "pedidos")
     df_pedidos_clean = pipeline.process_pedidos(df_pedidos)
     df_pedidos_clean.to_csv("data/clean/pedidos_clean.csv", index=False)
 
     # Detalle Pedidos
     df_detalles = pd.read_csv("data/raw/detalle_pedidos.csv")
+    profiler.profile(df_detalles, "detalle_pedidos")
     df_detalles_clean = pipeline.process_detalle_pedidos(df_detalles)
     df_detalles_clean.to_csv("data/clean/detalle_pedidos_clean.csv", index=False)
 
     # Eventos
     df_eventos = pd.read_csv("data/raw/eventos.csv")
+    profiler.profile(df_eventos, "eventos")
     df_eventos_clean = pipeline.process_eventos(df_eventos)
     df_eventos_clean.to_csv("data/clean/eventos_clean.csv", index=False)
 
-    # 3. Reporte Final
-    pipeline.generate_report()
-    logger.info("Pipeline Fase 1 finalizado con éxito.")
+    # 3. Reporte Final Combinado
+    profiling_report = profiler.get_report()
+    pipeline.generate_report(profiling_report)
+    logger.info("Pipeline Fase 1 (Perfilado y Calidad) finalizado con éxito.")
 
     # 4. Fase 2: Ejecutar dbt Core (Modelado y Transformación a Marts)
     import subprocess

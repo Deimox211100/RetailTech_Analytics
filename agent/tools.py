@@ -13,20 +13,22 @@ def obtener_esquema(tabla: str) -> str:
     verídicas evitando alucinar columnas inexistentes!
     """
     try:
+        # Sanar el input porque el LLM a veces inserta saltos de línea o comillas extraigas ('*' o "*\n")
+        tabla = tabla.strip("'\"\n ")
         with duckdb.connect(DB_PATH, read_only=True) as con:
             if tabla == "*":
                 query = "SELECT table_schema, table_name FROM information_schema.tables WHERE table_schema IN ('retail', 'analytics')"
                 result = con.execute(query).df()
                 if result.empty:
                     return "No se detectaron tablas en los esquemas 'retail' o 'analytics'."
-                return f"Diccionario de Modelos y Tablas disponibles:\n{result.to_markdown(index=False)}"
+                return f"Diccionario de Modelos y Tablas disponibles:\n{result.to_string(index=False)}"
             else:
                 t_name = tabla.split('.')[-1]
                 query = f"SELECT column_name, data_type FROM information_schema.columns WHERE table_name = '{t_name}'"
                 result = con.execute(query).df()
                 if result.empty:
                     return f"La entidad '{tabla}' NO existe o denega permisos de acceso de lectura. Revisa el nombre o usa '*' para descubrir las tablas."
-                return f"Esquema exacto de tabla/vista '{tabla}':\n{result.to_markdown(index=False)}"
+                return f"Esquema exacto de tabla/vista '{tabla}':\n{result.to_string(index=False)}"
     except Exception as e:
         return f"Excepción interna (Schema Retrieval): {str(e)}"
 
@@ -42,7 +44,7 @@ def ejecutar_sql(query: str) -> str:
             result = con.execute(query).df()
             if result.empty:
                 return "Ejecución correcta de SQL (Sin datos devueltos: 0 Renglones)."
-            return result.head(50).to_markdown(index=False)
+            return result.head(50).to_string(index=False)
     except Exception as e:
         return f"Error SQL: Fallo interpretando el SQL ({str(e)}). Revalida la Query y nombres de columnas usando tu razonamiento interno."
 

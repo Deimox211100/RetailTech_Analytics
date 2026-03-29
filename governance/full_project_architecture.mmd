@@ -21,8 +21,8 @@ graph TD
     %% Módulo 3: Inteligencia Artificial ReAct
     subgraph Fase3 [Fase 3: Agent AI Conversacional LangChain + Gemini]
         M[Usuario / Business Analyst] -->|Input Lenguaje Natural| N(Streamlit UI Front-End)
-        N --> O{Agente ReAct: Gemini Flash 1.5}
-        O -->|Reglas Anti-PII y Cero-Alucinación| P(Engine de Razonamiento Modular)
+        N --> O{Agente ReAct: gemini-flash-latest}
+        O -->|Reglas Anti-PII y Text ReAct| P(Engine de Razonamiento Modular)
         P -->|Tools: ReAct Thought & Action| Q{Agent Toolbox}
         Q -->|obtener_esquema| F
         Q -->|ejecutar_sql| J

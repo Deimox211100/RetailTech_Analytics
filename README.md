@@ -38,8 +38,8 @@ graph TD
     %% Módulo 3: Inteligencia Artificial ReAct
     subgraph Fase3 [Fase 3: Agent AI Conversacional LangChain + Gemini]
         M[Usuario / Business Analyst] -->|Input Lenguaje Natural| N(Streamlit UI Front-End)
-        N --> O{Agente ReAct: Gemini Flash 1.5}
-        O -->|Reglas Anti-PII y Cero-Alucinación| P(Engine de Razonamiento Modular)
+        N --> O{Agente ReAct: gemini-flash-latest}
+        O -->|Reglas Anti-PII y Text ReAct| P(Engine de Razonamiento Modular)
         P -->|Tools: ReAct Thought & Action| Q{Agent Toolbox}
         Q -->|obtener_esquema| F
         Q -->|ejecutar_sql| J
@@ -88,16 +88,15 @@ graph TD
 Tienes tres modos progresivos de interactuar con la infraestructura desarrollada:
 
 ### Opción 1: Ejecución Aislada Automática (Pipeline ELT vía Docker)
-Construye el ecosistema de Python y DuckDB garantizando 0 colisiones en tu máquina local.
+Levantará aisladamente Python instalando dependencias en un contenedor ciego para correr el Pipeline, una vez genere las Tablas, levantará un segundo contenedor exponiendo automáticamente la UI Web del Agente en tu puerto 8501.
 
-1. Construye el clúster efímero:
+1. Inicia la orquestación integral desde la raíz del proyecto:
+
 ```bash
-docker build -t retailtech-de .
+docker-compose up --build
 ```
-2. Ejecuta orquestadamente todas las fases mapeando a tu entorno real:
-```bash
-docker run --rm -v "$(pwd)":/app retailtech-de
-```
+
+2. Y luego sólo ingresa a `http://localhost:8501` para conversar con tu IA.
 
 ### Opción 2: Depuración y Procesamiento Local Host (Python + dbt)
 Si prefieres generar el flujo directamente usando tu sistema operativo e invocar el proceso `src/pipeline.py` desde `venv` manualmente:

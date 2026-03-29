@@ -10,7 +10,7 @@ graph TD
     subgraph Core [2. Agent Core agent_core.py]
         D --> E{ReAct Prompting paradigm}
         E -->|System Constraints| F[AI Guardrails: No-PII & No-Hallucination]
-        F --> G[(Gemini-1.5-flash LLM)]
+        F --> G[(gemini-flash-latest LLM)]
     end
     
     %% Módulo de Ejecución Operativa

@@ -1,0 +1,32 @@
+graph TD
+    %% Módulo 1: Data Ingestion & Quality (ELT)
+    subgraph Fase1 [Fase 1: ETL Pipeline & Gobernanza en Vuelo]
+        A[Datos Crudos / Mocks] -->|Pandas CSV| B(Limpieza y Estandarización ISO/Regex)
+        B -->|pii_fields.yaml| C[SHA-256 PII Masker]
+        C --> D[CSVs Limpios & Enmascarados]
+        C -->|Auditoría| E(Reporte Calidad MD)
+    end
+
+    %% Módulo 2: Almacenamiento & Modelado Modular (DuckDB + dbt)
+    subgraph Fase2 [Fase 2: Data Warehouse Analítico DuckDB + dbt]
+        D -->|Carga| F[(Retail.duckdb OLAP)]
+        F --> G[dbt Staging Schema]
+        G -->|Tablas Materializadas| H(retail.*)
+        H --> I[dbt Marts Schema]
+        I -->|Vistas Dinámicas Pura Lectura| J(analytics.*)
+        I --> K[dbt Docs Generate]
+        K --> L[Portal Gobernanza HTML]
+    end
+
+    %% Módulo 3: Inteligencia Artificial ReAct
+    subgraph Fase3 [Fase 3: Agent AI Conversacional LangChain + Gemini]
+        M[Usuario / Business Analyst] -->|Input Lenguaje Natural| N(Streamlit UI Front-End)
+        N --> O{Agente ReAct: gemini-flash-latest}
+        O -->|Reglas Anti-PII y Text ReAct| P(Engine de Razonamiento Modular)
+        P -->|Tools: ReAct Thought & Action| Q{Agent Toolbox}
+        Q -->|obtener_esquema| F
+        Q -->|ejecutar_sql| J
+        Q -->|leer_reporte| E
+        Q -->|Observation de Vuelta a LLM| P
+        P -->|Final Answer: Respuesta Sintética y Explicada| N
+    end

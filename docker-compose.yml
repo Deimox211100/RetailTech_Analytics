@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  # Servicio 1: Pipeline ETL Batch
+  pipeline:
+    build: .
+    container_name: retailtech_pipeline
+    volumes:
+      # Mapeamos la data viva al contenedor para que reescriba el DuckDB Local
+      - .:/app
+    # Ejecutamos orquestación cruda a DuckDB
+    command: python src/pipeline.py
+
+  # Servicio 2: Agente de Interfaz LangChain
+  agent:
+    build: .
+    container_name: retailtech_agent
+    volumes:
+      # Debe compartir el mismo mount para poder leer "retail.duckdb" generado
+      - .:/app
+    ports:
+      - "8501:8501"
+    # El archivo .env contiene GOOGLE_API_KEY necesaria para este servicio
+    env_file:
+      - .env
+    command: streamlit run agent/agente.py --server.address=0.0.0.0
+    # Crucial: El agente NO puede iniciar si el Pipeline no construyó la BD primero
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully

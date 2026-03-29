@@ -1,0 +1,35 @@
+graph TD
+    %% Módulo 0: Ingestión Origen
+    subgraph Sources [Data Sources]
+        A(Archivos CSV - data/raw)
+    end
+    
+    %% Módulo 1: Limpieza por Pandas
+    subgraph Phase1 [Phase 1: Python Data Quality & ELT]
+        A --> C{Pandas Data Pipeline}
+        C -->|Regex | D[Depuración Formatos & Emails]
+        C -->|ISO 8601| E[Estandarización Fechas]
+        C -->|pii_fields.yaml| F[SHA-256 Hashing]
+        D --> G(Archivos Limpios - data/clean)
+        E --> G
+        F --> G
+        C -->|Inspección y Log| H(MD: outputs/reporte_calidad.md)
+    end
+
+    %% Módulo 2: Almacenamiento y Transformación con DBT
+    subgraph Phase2 [Phase 2: dbt Core Transformations]
+        G --> I[(DuckDB: retail.duckdb)]
+        I --> J[dbt: Modelos de Staging]
+        J -->|Materializado: Tablas| K(Schema: retail)
+        K --> L[dbt: 10 Data Marts]
+        L -->|Materializado: Vistas| M(Schema: analytics)
+        L --> N{Data Custom Tests}
+        N -->|MACROS: valid_hash, is_positive| O[Ejecución de Integridad]
+    end
+    
+    %% Módulo 3: Salida y Documentación
+    subgraph Governance [Governance & Outputs]
+        M --> P[Exportación a CSVs Analíticos]
+        O --> Q[dbt docs generate]
+        Q --> R(Sitio Ágil HTML/JSON: ./governance)
+    end

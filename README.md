@@ -1,103 +1,152 @@
 # RetailTech S.A.S - Data Engineering Pipeline & AI Agent
 
-Este repositorio contiene la solución técnica robusta para el pipeline de **RetailTech S.A.S**. La arquitectura se basa en un paradigma **ELT** (Extract, Load, Transform) fuertemente automatizado, caracterizado por una gobernanza de datos estricta (PII Masking dinámico), estructuración avanzada de esquemas en bases de datos y documentación de linaje auto-generada.
+Este repositorio contiene la arquitectura completa (End-to-End) diseñada para el reto técnico de **RetailTech S.A.S**. El proyecto orquesta un **Pipeline ELT Avanzado** acoplado a un estricto modelo de Gobernanza de Datos (Data Cataloging y PII Masking). Todo este ecosistema de datos habilita en la **Fase Final la instauración de una Inteligencia Artificial Conversacional (Agentic AI)** empoderada para responder preguntas ejecutivas en milisegundos traduciendo lenguaje natural a sentencias analíticas de bases de datos.
 
-## 🛠 Arquitectura Tecnológica
+---
 
-- **Orquestación y Calidad (Python / Pandas)**: Ingresa datos, los perfila, limpia aplicando severas reglas de negocio y los encripta en vuelo mediante un archivo de configuración centralizado.
-- **Motor de Datos (DuckDB)**: Database analítica OLAP local y extremadamente veloz (`retail.duckdb`).
-- **Transformación (dbt Core)**: Estandariza con capas `staging` (esquema `retail`) y modela lógicas de negocio con 10 `marts` (esquema `analytics`). Incluye tests personalizados y macros.
-- **Gobernanza de Datos Automática**: Generación de sitio estático con metadata y linaje (`dbt docs`).
-- **Infraestructura**: Despliegue agnóstico e inmutable vía **Docker**.
+## 🛠 Arquitectura Tecnológica y Fases del Proyecto
 
-## 📂 Estructura del Repositorio
+El ciclo de vida del dato está segmentado de la siguiente y muy rigurosa forma:
 
-```text
-├── Dockerfile                  # Contenedor agnóstico para automatizar el pipeline
-├── requirements.txt            # Dependencias del proyecto (pandas, dbt-duckdb...)
-├── pii_fields.yaml             # Configuración centralizada plana para enmascaramiento dinámico
-├── outputs/                    # CSVs analíticos resultantes y reportes de calidad
-│   └── reporte_calidad.md      # Output detallado de reglas aplicadas por columna
-├── governance/                 # Catálogo de datos y html de documentación dbt
-│   └── start_docs.command      # Script shell 1-click para prender el servidor web local
-├── retail.duckdb               # Base de datos en memoria (Aislada en multi-esquemas)
-├── src/
-│   └── pipeline.py             # Script maestro [Fase 1 Lógica y Fase 2 Subprocesos]
-├── dbt_retail/                 # Proyecto de modelado de datos dbt
-│   ├── dbt_project.yml         # Orquestación de materializaciones y asignación de schemas
-│   ├── macros/                 # Sobrescritura de esquemas y Tests (is_positive, valid_hash)
-│   └── models/
-│       ├── schema.yml          # Diccionario de datos y llamadas a los Custom Tests
-│       ├── staging/            # Esquema `retail`: Tablas crudas y limpias materializadas
-│       └── marts/              # Esquema `analytics`: Vistas calculadas
-└── data/
-    ├── raw/                    # (Mock) CSVs crudos
-    └── clean/                  # CSVs de salida limpios
+1. **Fase de Extracción y Calidad (Python / Pandas / Regex):** Toma archivos transaccionales sintéticos emulados (Mocks crudos). Una tubería de control de calidad los pasa por una rigurosa depuración: unifica tipos de datos críticos como la estandarización `ISO 8601`, elimina valores negativos/vacíos, perfila campos mediante Regex y finalmente ofusca la Información Personal Identificable (PII) bajo configuración.
+2. **Fase de Modelado y Gobierno de Datos (DuckDB + dbt Core):** Los registros curados y _hasheados_ son depositados local e inmutablemente. Empleamos `dbt` para compilar e inyectar el código dividiéndolo semánticamente: un esquema `retail` exclusivo para las jerarquías crudas `staging`, y un elegante cubo analítico (OLAP) segregado en el esquema `analytics` con _10 Data Marts_. Simultáneamente se ejecutan Unit Tests personalizados (Ej. Validando el tamaño aritmético preciso del cifrado `SHA-256` en PII y sumas positivas de capital de ingresos) generándose un sitio estático del Diccionario de Datos.
+3. **Fase Inteligente (LangChain / Streamlit / Google Gemini):** Un Front-End moderno sirve de nexo entre accionistas y la base de datos `retail.duckdb`. Un agente impulsado por el framework cognoscitivo `ReAct` (Reasoning and Acting) dialoga, formula sus propias Querys SQL y retorna la visualización cruda de los KPIs protegiendo cualquier colisión con datos ofuscados (PII).
+
+### Gráfico Dinámico de Arquitectura
+
+```mermaid
+graph TD
+    %% Módulo 1: Data Ingestion & Quality (ELT)
+    subgraph Fase1 [Fase 1: ETL Pipeline & Gobernanza en Vuelo]
+        A[Datos Crudos / Mocks] -->|Pandas CSV| B(Limpieza y Estandarización ISO/Regex)
+        B -->|pii_fields.yaml| C[SHA-256 PII Masker]
+        C --> D[CSVs Limpios & Enmascarados]
+        C -->|Auditoría| E(Reporte Calidad MD)
+    end
+
+    %% Módulo 2: Almacenamiento & Modelado Modular (DuckDB + dbt)
+    subgraph Fase2 [Fase 2: Data Warehouse Analítico DuckDB + dbt]
+        D -->|Carga| F[(Retail.duckdb OLAP)]
+        F --> G[dbt Staging Schema]
+        G -->|Tablas Materializadas| H(retail.*)
+        H --> I[dbt Marts Schema]
+        I -->|Vistas Dinámicas Pura Lectura| J(analytics.*)
+        I --> K[dbt Docs Generate]
+        K --> L[Portal Gobernanza HTML]
+    end
+
+    %% Módulo 3: Inteligencia Artificial ReAct
+    subgraph Fase3 [Fase 3: Agent AI Conversacional LangChain + Gemini]
+        M[Usuario / Business Analyst] -->|Input Lenguaje Natural| N(Streamlit UI Front-End)
+        N --> O{Agente ReAct: gemini-flash-latest}
+        O -->|Reglas Anti-PII y Text ReAct| P(Engine de Razonamiento Modular)
+        P -->|Tools: ReAct Thought & Action| Q{Agent Toolbox}
+        Q -->|obtener_esquema| F
+        Q -->|ejecutar_sql| J
+        Q -->|leer_reporte| E
+        Q -->|Observation de Vuelta a LLM| P
+        P -->|Final Answer: Respuesta Sintética y Explicada| N
+    end
 ```
 
 ---
 
-## 🚀 Cómo Ejecutar el Proyecto
+## 📂 Estructura del Repositorio Modular
 
-Tienes dos modos de poner a prueba la solución ELT actual (Fase 1 y Fase 2 integradas):
-
-### Opción 1: Ejecución Aislada con Docker (Recomendado)
-
-Levantará Python y DuckDB sin requerir instalaciones y mapeará tu carpeta viva contra el contenedor para que veas generarse los archivos dinámicamente.
-
-1. Construye la imagen:
-
-```bash
-docker build -t retailtech-de .
+```text
+├── Dockerfile                  # Contenedor agnóstico para automatizar las corridas
+├── requirements.txt            # Dependencias del proyecto (pandas, dbt-duckdb, langchain, streamlit)
+├── pii_fields.yaml             # Configuración Plana (Config-Driven) para el enmascaramiento transversal
+├── outputs/                    # CSVs de Marts Exportados Finales (Ej. LTV, Funnel)
+│   └── reporte_calidad.md      # Auto-Auditoría técnica listando Transformaciones Columnar
+├── governance/                 # Catálogo de datos nativo y html de documentación dbt
+│   └── start_docs.command      # Script shell 1-click para renderizar el sitio localmente
+├── agent/                      # Lógica de Inteligencia Artificial (Desacoplado)
+│   ├── config.py               # Puente absoluto de ruteo y lectura de Entornos (.env)
+│   ├── tools.py                # Set de Herramientas Analíticas ReAct (Querys, Schemas y Lector Markdown)
+│   ├── agent_core.py           # Guardrails y Engine base instanciando LangChain con Gemini LLM
+│   └── agente.py               # Agente Streamlit y UI principal
+├── retail.duckdb               # Datawarehouse OLAP Local compilado (Aislado en multi-esquemas)
+├── src/                        
+│   └── pipeline.py             # Script maestro [Fase 1 Lógica y Fase 2 Subprocesos]
+├── dbt_retail/                 # Proyecto de modelado de datos y transformaciones dbt
+│   ├── dbt_project.yml         # Inversión de materializaciones (Staging=Table | Marts=View)
+│   ├── macros/                 # Sobrescritura lógica de esquemas orgánicos y Custom Data Tests
+│   └── models/
+│       ├── schema.yml          # Declaración funcional de linaje
+│       ├── staging/            # Esquema `retail`: Tablas analíticas depuradas
+│       └── marts/              # Esquema `analytics`: Vistas calculadas al vuelo hiper veloces
+└── data/
+    ├── raw/                    # Csv transaccionales sucios
+    └── clean/                  # Csv depurados con integridad referencial PII resuelta
 ```
 
-2. Ejecuta el pipeline mapeando la persistencia:
+---
+
+## 🚀 Cómo Inicializar y Ejecutar el Proyecto
+
+Tienes tres modos progresivos de interactuar con la infraestructura desarrollada:
+
+### Opción 1: Ejecución Aislada Automática (Pipeline ELT vía Docker)
+Levantará aisladamente Python instalando dependencias en un contenedor ciego para correr el Pipeline, una vez genere las Tablas, levantará un segundo contenedor exponiendo automáticamente la UI Web del Agente en tu puerto 8501.
+
+1. Inicia la orquestación integral desde la raíz del proyecto:
 
 ```bash
-docker run --rm -v "$(pwd)":/app retailtech-de
+docker-compose up --build
 ```
 
-### Opción 2: Ejecución Local Nativa (Host)
+2. Y luego sólo ingresa a `http://localhost:8501` para conversar con tu IA.
 
-Si deseas desarrollarlo/correrlo localmente desde el entorno virtual de sistema operativo:
+### Opción 2: Depuración y Procesamiento Local Host (Python + dbt)
+Si prefieres generar el flujo directamente usando tu sistema operativo e invocar el proceso `src/pipeline.py` desde `venv` manualmente:
 
-1. Crea y activa tu entorno virtual, luego instala requerimientos:
-
+1. Crea, activa tu VirtualEnv e instala todo el soporte:
 ```bash
 pip install -r requirements.txt
 ```
-
-2. Inicia todo el flujo ELT en cascada de inicio a fin:
-
+2. Ejecuta la compilación de la Fase 1 (Limpieza) y Fase 2 (dbt build):
 ```bash
 python src/pipeline.py
 ```
 
+### Opción 3: 🤖 Interactuar con la Inteligencia Analítica (AI Agent UI)
+Una vez el pipeline asienta sus bases creando `retail.duckdb`, el LLM despierta asimilando el control analítico a través del Dashboard de *Streamlit*.
+
+1. Agrega el archivo vital **`.env`** a la raíz principal con tu provisión del Motor LLM:
+```env
+GOOGLE_API_KEY="AIzaSyAXXXXXXX_Tu_KEY"
+```
+
+2. Arranca el Agente ReAct altamente modular:
+```bash
+streamlit run agent/agente.py
+```
+
 ---
 
-## 🔒 Gobernanza, PII Masking y Documentación
+## 🗣️ Guía Práctica: ¿Cómo dialogar con el IA Data Agent?
 
-Este proyecto ha sido rigurosamente iterado para cumplir con altos estándares de gobernanza:
+La interfaz construida es conversacional e intuitiva. Su inteligencia subyace en que no intenta 'Adivinar' qué base de datos tiene enfrente.
 
-- **Enmascaramiento Centralizado PII**: Ya no se repiten reglas por tabla. Al alimentar al pipeline, este lee dinámicamente el `pii_fields.yaml` y cualquier columna del negocio que coincida (ej. `email`, `telefono`, `nombre`), se encripta de manera transversal y destructiva irreversiblemente (SHA-256).
-- **Limpieza Fina por Columna**: Regex exhaustivo a espacios, sufijos no numéricos en teléfonos y `trim()` genérico para las llaves primarias antes de persistir los CSV limpios. Todo auditable en `outputs/reporte_calidad.md`.
-- **Schemas Aislados en DuckDB**: Por medio de overriding en `macros/generate_schema_name.sql`, el staging vive limpiamente en `retail` y las tablas valiosas se persisten en su propio dominio `analytics`.
-- **Tests Hechos a la Medida**: Además del `unique` o `not_null` usual de dbt, se desarrollaron pruebas personalizadas (`test_is_positive` y `test_valid_hash`) validadas en el YAML para blindar compresión SHA y sumas financieras.
-- **Portal Data Catalog**: Al concluir la corrida, el pipeline inyecta una copia web navegable compilada con el Data Lineage (dbt docs), arrojando el resultado en `./governance/`. Podrás consultarlo instantáneamente haciendo doble clic o corriendo `gobernance/start_docs.command`.
+Para hacerle Preguntas Ejecutivas o de Negocio sigue estas pautas, la IA reaccionará auto-corrigiéndose y leyendo metadatos detrás de cada _Prompt_:
+
+1. **Investigar el Data Lineage Empírico (Data Discovery):** Pregúntale *"¿Qué tablas tengo para analizar o listame el esquema de clientes VIP?"*. La Inteligencia Artificial ejecutará automáticamente un sondeo (`SELECT ... FROM information_schema.tables/columns`) reconociendo orgánicamente las tablas _'retail.clientes'_ y sus pares analíticos en _'analytics.*'_.
+2. **Traducción Contextual a Cifras (Text-to-SQL):** Desafialo: *"Dime las ventas totales diarias durante la última semana por favor"*. El agente ensamblará lógicamente sobre DuckDB la consulta selectiva (`SELECT fecha, ingresos_totales FROM analytics.mart_ventas_globales_diarias...`), pre-formateándola para humanos.
+3. **Auditar el Reporte de Gobierno y ETL (Lector de Ficheros):** Dado que se dotó de una Tool extra, puedes pedirle *"Hazme un resumen del reporte de calidad o cuéntame qué limpieza de telefonos hubo..."*. Invocará el Markdown resultante (`outputs/reporte_calidad.md`) listando las iteraciones técnicas (`Trim`, `SHA-256`, Imputaciones Null) realizadas al principio del Pipeline.
+
+### Las Líneas Rojas y los "Guardrails" Cognitivos (Anti-Alucinaciones)
+
+En el módulo **`agent/agent_core.py`** hemos instruido un Prompt Maestro o System Constraints que son inquebrantables:
+- **Resguardo PII Estricto:** Si las SQL Querys logran extraer identificadores humanos cifrados (ej `email_hash` o `telefono_hash`) el agente activamente omitirá exponer este resultado textualmente argumentando políticas obligatorias de anonimización GDPR.
+- **Cero Inventivas:** Bajo ningún concepto o contexto inferirá datos ausentes. Si cruza tablas y los conjuntos vacíos regresan nulos o con errores lógicos, la IA notificará con franqueza el fallo o insuficiencia del _Warehouse_ para contestar sobre lo desconocido.
 
 ---
 
-## 📊 Modelado dbt de Negocio (Esquema Analytics)
+## 🔒 Certificación y Portal Data Catalog
 
-Se construyeron 10 *Marts* dentro de `dbt_retail/models/marts/` orientados a resolver los retos del E-commerce:
+Cada corrida finalizada en el ecosistema dbt, crea un Portal compilado conteniendo todos los diagramas DAG, metadata transaccional y resultados del Testing (dbt Docs).
 
-1. `mart_abandono_carrito`: Mide pérdida de conversión en Checkout.
-2. `mart_categorias_rentables`: Análisis de facturación segmentado por tipo de producto.
-3. `mart_clientes_vip`: Lifetime Value (LTV) y retención cifrada.
-4. `mart_funnel_conversion`: Drop-off analítico.
-5. `mart_rendimiento_precios`: Sensibilidad a tickets y elasticidad.
-6. `mart_retencion_clientes`: Análisis de lealtad.
-7. `mart_ticket_promedio_mensual`: Evolución del Average Order Value en el tiempo.
-8. `mart_top_productos_vendidos`: Análisis de Pareto Core.
-9. `mart_ventas_globales_diarias`: Facturación de alto nivel.
-10. `mart_volumen_pedidos_estado`: Operatividad logística consolidada.
+Puedes visualizar el catálogo técnico local, auditando este sitio alojado transparentemente dentro de `./governance/` en unos simples segundos:
+* **En macOS:** Doble Clic sobre `start_docs.command` dentro de la carpeta _governance_.
+* **En Ubuntu/Linux:** Ejecutando en tu terminal `bash ./governance/start_docs.command`

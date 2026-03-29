@@ -4,7 +4,9 @@ Faker==24.0.0
 duckdb==0.10.1
 dbt-duckdb==1.7.3
 dbt-core==1.7.0
-langchain==0.1.13
-langchain-experimental==0.0.55
-langchain-openai==0.1.1
-protobuf==4.25.9
+langchain>=0.3.0
+langchain-experimental
+langchain-google-genai
+streamlit
+python-dotenv
+protobuf>=4.25.9

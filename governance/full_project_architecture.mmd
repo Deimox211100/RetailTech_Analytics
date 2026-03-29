@@ -1,10 +1,12 @@
 graph TD
     %% Módulo 1: Data Ingestion & Quality (ELT)
     subgraph Fase1 [Fase 1: ETL Pipeline & Gobernanza en Vuelo]
-        A[Datos Crudos / Mocks] -->|Pandas CSV| B(Limpieza y Estandarización ISO/Regex)
+        A[Datos Crudos / Mocks] -->|Pandas CSV| A1{DataProfiler: Nulls, Dupes, Stats}
+        A1 -->|Reporte Base| E(Reporte Calidad MD)
+        A1 -->|DFs Originales| B(Limpieza y Estandarización ISO/Regex)
         B -->|pii_fields.yaml| C[SHA-256 PII Masker]
         C --> D[CSVs Limpios & Enmascarados]
-        C -->|Auditoría| E(Reporte Calidad MD)
+        C -->|Métricas de Limpieza| E
     end
 
     %% Módulo 2: Almacenamiento & Modelado Modular (DuckDB + dbt)

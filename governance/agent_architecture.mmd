@@ -1,0 +1,35 @@
+graph TD
+    %% Módulo Gráfico UI
+    subgraph UI [1. Streamlit Interface agente.py]
+        A((Data Analyst /\n Business User)) -->|Natural Language Prompt| B[st.chat_input]
+        B --> C{Session State Memory}
+        C --> D[LangChain Callback Handler]
+    end
+    
+    %% Módulo Central de Control Lógico
+    subgraph Core [2. Agent Core agent_core.py]
+        D --> E{ReAct Prompting paradigm}
+        E -->|System Constraints| F[AI Guardrails: No-PII & No-Hallucination]
+        F --> G[(Gemini-1.5-flash LLM)]
+    end
+    
+    %% Módulo de Ejecución Operativa
+    subgraph Tools [3. Tools Env tools.py]
+        G -->|Thought: Need Schema?| H(Tool: obtener_esquema)
+        G -->|Thought: Have Schema -> Need SQL?| I(Tool: ejecutar_sql)
+        G -->|Thought: Need Audit/Context?| J(Tool: resumir_reporte_calidad)
+        
+        H -->|Action: Query information_schema| K[(DuckDB : retail & analytics)]
+        I -->|Action: Execute Read-Only SQL| K[(DuckDB : retail & analytics)]
+        
+        J -->|Action: Open File| L[outputs/reporte_calidad.md]
+        
+        K -->|Observation: Columns/DF Markdown| G
+        L -->|Observation: Markdown String| G
+    end
+
+    %% Módulo de Respuesta de Cierre
+    subgraph Presentation [4. Presentation]
+        G -->|Final Answer + Reasoning Paragraph| M(Agent Executor Output)
+        M -->|Update Memory| N[st.chat_message UI Render]
+    end

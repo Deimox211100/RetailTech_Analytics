@@ -1,5 +1,7 @@
 venv
 
+.env
+
 data/clean/*.csv
 outputs
 logs
